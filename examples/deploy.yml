@@ -1,0 +1,62 @@
+name: Deploy to Cloudways
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # allows a manual "Run workflow" button
+
+# Never run two deployments at the same time
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      HOST: ${{ secrets.CLOUDWAYS_HOST }}
+      USER: ${{ secrets.CLOUDWAYS_USER }}
+      APP_PATH: ${{ secrets.CLOUDWAYS_PATH }}
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3' # match your Cloudways server
+          tools: composer:v2
+
+      - name: Install Composer dependencies
+        run: composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.CLOUDWAYS_SSH_KEY }}" > ~/.ssh/id_ed25519
+          printf '%s\n' "${{ secrets.CLOUDWAYS_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+
+      - name: Back up the database
+        run: |
+          STAMP=$(date -u +%Y%m%d-%H%M%S)
+          # Skipped on the very first deploy, before Drush exists on the server
+          ssh "$USER@$HOST" "cd $APP_PATH && if [ -x vendor/bin/drush ]; then \
+            mkdir -p ../private_html/backups && \
+            vendor/bin/drush sql:dump --gzip \
+              --result-file=$APP_PATH/../private_html/backups/pre-deploy-$STAMP.sql; fi"
+
+      - name: Upload code
+        run: |
+          rsync -az --delete \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='.ddev/' \
+            --exclude='web/sites/*/files/' \
+            --exclude='web/sites/*/settings.cloudways.php' \
+            ./ "$USER@$HOST:$APP_PATH/"
+
+      - name: Run drush deploy
+        run: ssh "$USER@$HOST" "cd $APP_PATH && vendor/bin/drush deploy -y"
