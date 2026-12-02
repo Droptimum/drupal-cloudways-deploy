@@ -48,7 +48,7 @@ Copy these into your own Drupal project. The workflow lives in `examples/` so it
    ssh -i cloudways_deploy APP_USER@YOUR_SERVER_IP "pwd; ls"
    ```
 
-   You should see `public_html`. Note its full path.
+   You should see `public_html`. Note its full path. For an application user it looks like `/home/1234567.cloudwaysapps.com/abcdefghij/public_html`, not `/home/master/applications/…`.
 
 4. **Get the server's host key:**
 
