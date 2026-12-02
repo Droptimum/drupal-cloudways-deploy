@@ -26,7 +26,7 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3' # match your Cloudways server
+          php-version: '8.4' # same as the Cloudways server and your local environment
           tools: composer:v2
 
       - name: Install Composer dependencies
@@ -50,12 +50,11 @@ jobs:
 
       - name: Upload code
         run: |
-          rsync -az --delete \
+          rsync -rltz --delete --omit-dir-times \
             --exclude='.git/' \
             --exclude='.github/' \
             --exclude='.ddev/' \
-            --exclude='web/sites/*/files/' \
-            --exclude='web/sites/*/settings.cloudways.php' \
+            --exclude='web/sites/default/' \
             ./ "$USER@$HOST:$APP_PATH/"
 
       - name: Run drush deploy
