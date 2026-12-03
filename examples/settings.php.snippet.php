@@ -4,7 +4,7 @@
  * @file
  * Add to the END of web/sites/default/settings.php (committed to Git).
  *
- * Shared settings live here; secrets live in settings.cloudways.php,
+ * Shared settings live here; secrets live in settings.local.php,
  * which exists only on the server.
  *
  * The deploy workflow never writes to web/sites/default/ (Drupal makes it
@@ -14,6 +14,6 @@
 
 $settings['config_sync_directory'] = '../config/sync';
 
-if (file_exists($app_root . '/' . $site_path . '/settings.cloudways.php')) {
-  include $app_root . '/' . $site_path . '/settings.cloudways.php';
+if (file_exists($app_root . '/' . $site_path . '/settings.local.php')) {
+  include $app_root . '/' . $site_path . '/settings.local.php';
 }

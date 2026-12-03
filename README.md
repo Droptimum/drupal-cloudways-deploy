@@ -19,7 +19,7 @@ Copy these into your own Drupal project. The workflow lives in `examples/` so it
 |---|---|
 | [`examples/deploy.yml`](examples/deploy.yml) | `.github/workflows/deploy.yml` |
 | [`examples/settings.php.snippet.php`](examples/settings.php.snippet.php) | Append to `web/sites/default/settings.php` |
-| [`examples/settings.cloudways.php.example`](examples/settings.cloudways.php.example) | `web/sites/default/settings.cloudways.php`, **on the server only** |
+| [`examples/settings.local.php.example`](examples/settings.local.php.example) | `web/sites/default/settings.local.php`, **on the server only** |
 | [`examples/gitignore-additions`](examples/gitignore-additions) | Append to your `.gitignore` |
 
 ## Requirements
@@ -68,7 +68,7 @@ Copy these into your own Drupal project. The workflow lives in `examples/` so it
 
 6. **Set `php-version`** in the workflow to your server's PHP version. Optionally pin it in `composer.json` with `config.platform.php` too.
 
-7. **Put the settings files on the server.** Create `settings.cloudways.php` from the example, with your database details, hash salt and trusted hosts, and copy your `settings.php`. The workflow never writes to `web/sites/default/`, so update `settings.php` and `services.yml` on the server by hand when they change.
+7. **Put the settings files on the server.** Create `settings.local.php` from the example, with your database details, hash salt and trusted hosts, and copy your `settings.php`. This is the server's own `settings.local.php`: never copy your development one there. The workflow never writes to `web/sites/default/`, so update `settings.php` and `services.yml` on the server by hand when they change.
 
 8. **Back up the application in Cloudways and do a dry run.** Add `--dry-run --itemize-changes` to the `rsync` command, comment out the `drush deploy` step, and run the workflow from the **Actions** tab. Lines starting with `*deleting` are files rsync would remove. Add an `--exclude` for anything that should stay, then remove `--dry-run` and turn `drush deploy` back on.
 
@@ -81,6 +81,10 @@ Copy these into your own Drupal project. The workflow lives in `examples/` so it
 | `Your lock file does not contain a compatible set of packages` | The workflow's `php-version` is older than the PHP your `composer.lock` was built on. Match it to the server and your local environment. |
 | `failed to set times on "…": Operation not permitted` | You're using `rsync -a`, or deploying as the master user. Use the example's `-rltz --omit-dir-times` and the application user. |
 | `mkstemp "…/web/sites/default/…" failed: Permission denied` | `web/sites/default/` is read-only. Keep the `--exclude='web/sites/default/'` line. |
+| `mkstemp "…" failed: Permission denied` in other folders | Those folders still belong to the master user from an earlier deploy. Use **Reset Permission**. If that doesn't help, delete the named folders as the master user and deploy again. |
+| `refusing to follow a symlink owned by an untrusted user` | rsync 3.5+ won't pass through another user's symlink. `CLOUDWAYS_PATH` is probably the master's `/home/master/applications/…` path. Use the path the application user's `pwd` prints. |
+| `Update aborted by …` with `Removed core module` or `missing from your site` | The database has a module enabled whose code isn't deployed (e.g. Tour, removed from core in Drupal 11, or Devel, left out by `--no-dev`). Uninstall it locally and export config. If already stuck, remove it from `core.extension` and `system.schema` with `drush php:script`. |
+| `MySQL server has gone away` after `Finished performing updates` | Long updates outlasted MySQL's `wait_timeout`. Run the deploy again; the updates are already done. |
 | `Permission denied` in the backup step | `private_html/backups` belongs to another user, often from an earlier run as the master user. Rename it as the master user, and the next deploy recreates it. |
 | Drupal can't write to `sites/default/files` | Files were uploaded by the wrong user. Use **Application Settings → Reset Permission** in Cloudways. |
 | Changes not visible to logged-out visitors | Purge Varnish in the Cloudways dashboard, or use the [Purge](https://www.drupal.org/project/purge) module. |

@@ -2,8 +2,12 @@
 
 /**
  * @file
- * Server-only settings. Copy to web/sites/default/settings.cloudways.php
+ * Server-only settings. Copy to web/sites/default/settings.local.php
  * ON THE SERVER and fill in the values. Never commit the real file.
+ *
+ * This is the server's own settings.local.php, not a copy of the one on your
+ * machine: keep development settings (disabled caches, dev config split,
+ * development.services.yml) out of it.
  *
  * Database details: Cloudways > Application Management > Access Details.
  */
